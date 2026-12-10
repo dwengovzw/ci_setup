@@ -63,6 +63,8 @@ pipeline {
                     sh 'touch Dockerfile'
                     sh 'echo "FROM blockly_staging_server:latest" > Dockerfile'
                     sh 'echo "COPY . /home/node/deploy/" >> Dockerfile'
+                    // Install the arduino-cli toolchains (Halberd, Dwenguino V3) into the image, so containers start without downloading them
+                    sh 'echo "RUN bash /home/node/deploy/deploy/install_compilation_toolchains.sh /home/node/deploy" >> Dockerfile'
                     sh 'echo "CMD ls /home/node/deploy" >> Dockerfile'
                     sh 'echo "CMD bash /home/node/deploy/deploy/docker_deploy.sh staging.env" >> Dockerfile'
                     sh 'cat Dockerfile'
