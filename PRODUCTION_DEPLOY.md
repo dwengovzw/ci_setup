@@ -23,16 +23,16 @@ Plan about 45 minutes, in the evening or during a holiday, never during school h
 
 ## 1. Before the deploy day (development machine and CI server)
 
+> Once `feat/repo-dockerfile` is merged, the Jenkins jobs expect a `Dockerfile` in the app branch they build. Until
+> `unified` contains it, the nightly staging job ("T and I build") fails at `docker build` and leaves the running
+> staging container as it is. **Do not start the production job before `unified` contains the Dockerfile.**
+
 1. **Merge the app branches, in this order:**
    1. `feat/dwenguino-v3` into `develop`. The old Jenkinsfiles still work with the new code.
    2. Check `/staging/develop` after the development pipeline ran: open the IDE, compile for Dwenguino, Halberd and Dwenguino V3.
    3. `develop` into `unified`.
 2. **Merge `feat/repo-dockerfile` into `kiks-server-deploy`** (ci_setup). Check in each Jenkins job's configuration which ci_setup branch it reads its Jenkinsfile from. If the CI server uses a local checkout of ci_setup, `git pull` it.
-3. **Env files on the CI server.** `dev.env` and `staging.env` in `/var/environments` are passed with `docker run --env-file`, which keeps quotes as part of the value. Check for quotes and `export`:
-   ```bash
-   grep -nE '^[A-Z_]+=["'\'']|^export ' /var/environments/dev.env /var/environments/staging.env
-   ```
-   No output is good. Otherwise remove the quotes (`KEY=value`).
+3. **Env files on the CI server** need no changes. Development and staging read them with Docker Compose (`jenkins/app.compose.yml`), which understands the dotenv format: quotes, values over several lines, `NAME =value`.
 4. **Run the development and staging pipelines** and check both sites: the IDE loads, logging in works, a saved program opens, and compiling works for all three boards.
    ```bash
    docker ps --format '{{.Names}}\t{{.Status}}'   # the app containers should show (healthy)
@@ -45,7 +45,7 @@ Plan about 45 minutes, in the evening or during a holiday, never during school h
 df -h /                                   # need at least 8 GB free (new image 4.5 GB + the old one as rollback)
 docker ps --format '{{.Names}}\t{{.Image}}\t{{.Status}}'
 ls -l /var/environments/prod.env          # must exist ON THIS SERVER
-docker compose version || docker-compose version   # use whichever works in the commands below
+docker compose version                    # must be v2 ("Docker Compose version v2.x")
 ```
 
 **`prod.env` must be the right file.** Until now the app used the `prod.env` from the **CI server**, which Jenkins baked into the image. From now on the app reads the copy **on the production server**. Compare the two:
@@ -55,7 +55,7 @@ sha256sum /var/environments/prod.env      # run on both servers; the hashes must
 If they differ, or the file is missing here, copy the CI server's version over (`scp`, then `chmod 600`). Also check, on the production server:
 - `grep -E '^NODE_ENV=' /var/environments/prod.env` shows `production` (or nothing; the image defaults to `production`).
 - `grep -E '^COOKIE_SECURE=' /var/environments/prod.env` shows `true`.
-- Run the quotes check from step 1.3 on `prod.env`. Compose strips quotes, but plain values are safest.
+- **Docker Compose v2 is required.** `prod.env` contains quoted values; Compose v2 reads them like dotenv. If only the old `docker-compose` (v1) exists, install the plugin first (`sudo apt install docker-compose-plugin`) and use `docker compose` in every command below.
 
 No new settings are required. Everything added since the last deploy has a default; see `backend/.env.example` in the app repository.
 
