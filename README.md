@@ -41,6 +41,7 @@ sudo apt install docker-compose
 - The image contains no `.env`. Development and staging start the container with `docker run --env-file /var/environments/<name>.env`. Production gets `prod.env` through `env_file:` in `docker-compose.production.yml`.
 - Production: Jenkins pushes `tomneutens/blockly_production_server:latest` and `:sha-<commit>` to Docker Hub. On the production server, run `docker compose -f docker-compose.production.yml pull blockly_production && docker compose -f docker-compose.production.yml up -d blockly_production`. To roll back, set `image:` to a `:sha-<commit>` tag and run `up -d` again.
 - The `blockly_development` image and the base images that `deploy.sh` builds are no longer used by the pipelines.
+- Step-by-step production deploy, including the first switch to this setup and rollback: [PRODUCTION_DEPLOY.md](PRODUCTION_DEPLOY.md).
 
 - Update the docker-compose.yml file to match your server hostname (secure web/web, volumes and environment)
 
