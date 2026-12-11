@@ -31,6 +31,7 @@ RUN apt-get -y update && \
  apt-get -y install \
    docker-ce \
    docker-ce-cli \
+   docker-compose-plugin \
    containerd.io
 
 # Change node default group and user id since it conflicts with jenkins

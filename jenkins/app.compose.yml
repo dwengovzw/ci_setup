@@ -1,0 +1,19 @@
+# Runs the development or staging app container (Jenkinsfile.development, Jenkinsfile.staging).
+# Compose reads the env file like dotenv does (quotes, values over several lines, "NAME =value"),
+# which `docker run --env-file` refuses. Production uses docker-compose.production.yml.
+#
+#   APP_NAME=blockly_staging_server APP_ENV_FILE=staging.env APP_PORT=12034 \
+#     docker compose -p blockly_staging_server -f jenkins/app.compose.yml up -d
+services:
+  app:
+    image: ${APP_NAME:?}
+    container_name: ${APP_NAME:?}
+    restart: always
+    env_file: /var/environments/${APP_ENV_FILE:?}
+    ports:
+      - "${APP_PORT:?}:12032"
+    networks:
+      - docker
+networks:
+  docker:
+    external: true
