@@ -6,10 +6,11 @@ services:
     restart: always
     ports:
       - "12033:12032"
+    # The settings are passed at start-up; the image contains no .env. /var/environments is no longer
+    # mounted, so compiled student programs cannot read it.
+    env_file: /var/environments/prod.env
     networks:
       - docker
-    volumes:
-      - /var/environments:/var/environments
   mongodb:
     container_name: mongodb_server
     image: mongodb_server

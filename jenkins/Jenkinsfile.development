@@ -28,55 +28,20 @@ pipeline {
                 }
             }
         }
-        stage('Install') { 
+        stage('Deploy') {
             steps {
                 dir ('repository'){
-                    sh 'npm install --ignore-scripts puppeteer' 
-                    sh 'npm ci'
-                    sh 'npm i @popperjs/core'
-                    sh 'npm i jest-environment-node'
-                    sh 'npm dedupe'
-                    sh 'npm install --save-dev jest-puppeteer'
-                    sh 'node --version'
-                    sh 'npm install bcrypt'
+                    // Build the image from the Dockerfile in the app repository: it builds the frontend and the
+                    // backend and installs every compile toolchain (Dwenguino, Halberd, Dwenguino V3). The image
+                    // contains no .env; the settings are passed when the container starts.
+                    // No --no-cache: the toolchain layer (about 2.7 GB) is only rebuilt when it changes.
+                    sh 'docker build --pull -t blockly_development_server .'
+                    // Replace the running container only now that the new image is built
+                    sh 'docker ps -aq --filter "name=blockly_development_server" | xargs -r docker rm -f'
+                    sh 'docker run -d --env-file /var/environments/dev.env --name=blockly_development_server --restart=always --network="docker" -p 12033:12032 blockly_development_server'
+                    // Remove the untagged images that the previous builds left behind
+                    sh 'docker image prune -f'
                 }
-            }
-        }
-        stage('Build') { 
-            steps {
-                dir ('repository'){
-                    sh 'npm run clean-backend'
-                    sh 'npm run build-dev' 
-                }
-            }
-        }
-        stage('Test') { 
-            steps {
-                dir ('repository'){
-                    sh 'cp /var/environments/test.env .env'
-                    //sh 'npm run test' 
-                }
-                
-            }
-        }
-        stage('Deploy') { 
-            steps {
-                dir ('repository'){
-                    sh 'pwd'
-                    sh 'ls'
-                    sh 'cp /var/environments/dev.env ./backend/.env'
-                    sh 'touch Dockerfile'
-                    sh 'echo "FROM blockly_development_server_base:latest" > Dockerfile'
-                    sh 'echo "COPY . /home/node/deploy/" >> Dockerfile'
-                    sh 'echo "CMD ls /home/node/deploy" >> Dockerfile'
-                    sh 'echo "CMD bash /home/node/deploy/deploy/docker_deploy.sh dev.env" >> Dockerfile'
-                    sh 'cat Dockerfile'
-                    sh 'docker ps -q --filter "name=blockly_development_server" | xargs -r docker stop'
-                    sh 'docker ps -aq --filter "name=blockly_development_server" | xargs -r docker rm'
-                    sh 'docker build --no-cache --squash --compress -t blockly_development_server .'
-                    sh 'docker run -d -v /var/environments:/var/environments --name=blockly_development_server --restart=always --network="docker" -p 12033:12032 blockly_development_server'
-                }
-                
             }
         }
     }
