@@ -8,5 +8,10 @@ RUN curl -sL https://github.com/ARM-software/CMSIS_5/archive/refs/tags/5.9.0.tar
     tar xzf /tmp/cmsis.tar.gz -C /tmp && \
     cp /tmp/CMSIS_5-5.9.0/CMSIS/Core/Include/* /usr/lib/arm-none-eabi/include/ && \
     rm -rf /tmp/cmsis.tar.gz /tmp/CMSIS_5-5.9.0
+# Create Arduino-compatible toolchain directory structure
+# The application resolves {runtime.tools.arm-none-eabi-gcc.path}/bin/arm-none-eabi-g++
+RUN mkdir -p /opt/arm-none-eabi-gcc/bin && \
+    ln -s /usr/bin/arm-none-eabi-* /opt/arm-none-eabi-gcc/bin/
+ENV ARM_NONE_EABI_GCC_PATH=/opt/arm-none-eabi-gcc
 # COPY ./config/.env  /home/node/env/.env
 RUN chown -R node:node /home/node
